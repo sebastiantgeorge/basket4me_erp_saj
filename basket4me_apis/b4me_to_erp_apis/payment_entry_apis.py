@@ -27,11 +27,12 @@ def get_n_make_payment_entries(url, headers, params, page):
         else:
             frappe.throw(f"Error fetching payment entries: {response.status_code} - {response.text}")
     except Exception as e:
-        frappe.log_error("Basket4Me APIs Integration: Payment Entry Error", f"{cstr(e)}\n\n{frappe.get_traceback()}")
+        frappe.log_error("Basket4Me APIs Integration: Payment Entry Error API Call", f"{cstr(e)}\n\n{frappe.get_traceback()}")
     return total_count
 
 
 def make_payment_entry(api_data):
+    ref_no = None
     try:
         validate_mode_of_payment(api_data["paymentType"], "Payment Entry", api_data["tranRefNo"])
         validate_customer(api_data["customerId"], api_data, "Payment Entry", api_data["tranRefNo"])
@@ -45,6 +46,7 @@ def make_payment_entry(api_data):
         pe.party_type = "Customer"
         pe.custom_basket4me_user = api_data["userName"]
         pe.custom_tranrefno = api_data["tranRefNo"]
+        ref_no = api_data["tranRefNo"]
         pe.mode_of_payment = api_data["paymentType"]
         pe.party = cstr(api_data["customerId"]).strip()
         pe.party_account = cus_det.party_account
@@ -64,5 +66,5 @@ def make_payment_entry(api_data):
         pe.save()
         # payment_entry.submit()
     except Exception as e:
-        frappe.log_error("Basket4Me APIs Integration: Payment Entry Creation Error", f"{cstr(e)}\n\n{frappe.get_traceback()}")
+        frappe.log_error(f"Basket4Me APIs Integration: Payment Entry Creation Error - {ref_no}", f"{cstr(e)}\n\n{frappe.get_traceback()}")
     frappe.db.commit()

@@ -5,6 +5,7 @@ from frappe.utils import flt, cstr, get_datetime, getdate
 from basket4me_apis.b4me_to_erp_apis.common_methods import validate_customer, validate_item, validate_uom, get_defaults
 
 def make_sales_order(api_data):
+    ref_no = None
     try:
         products = json.loads(api_data["products"])
         validate_customer(api_data["customerId"], api_data, "Sales Order", api_data["tranRefNo"])
@@ -13,6 +14,7 @@ def make_sales_order(api_data):
         so.company = defaults.company
         so.customer = cstr(api_data["customerId"]).strip()
         so.title = api_data["tranRefNo"]
+        ref_no = api_data["tranRefNo"]
         so.custom_tranrefno = api_data["tranRefNo"]
         so.custom_basket4me_user = api_data["userName"]
         so.transaction_date = get_datetime(api_data["tranDate"]).date()
@@ -40,7 +42,7 @@ def make_sales_order(api_data):
         so.save()
         # so.submit()
     except Exception as e:
-        frappe.log_error("Basket4Me APIs Integration: Sales Order Creation Error", f"{cstr(e)}\n\n{frappe.get_traceback()}")
+        frappe.log_error(f"Basket4Me APIs Integration: Sales Order Creation Error - {ref_no}", f"{cstr(e)}\n\n{frappe.get_traceback()}")
     frappe.db.commit()
 
 
@@ -58,5 +60,5 @@ def get_n_make_sales_orders(url, headers, params, page):
         else:
             frappe.throw(f"Error fetching sales orders: {response.status_code} - {response.text}")
     except Exception as e:
-        frappe.log_error("Basket4Me APIs Integration: Sales Order Error", f"{cstr(e)}\n\n{frappe.get_traceback()}")
+        frappe.log_error("Basket4Me APIs Integration: Sales Order Error API Call", f"{cstr(e)}\n\n{frappe.get_traceback()}")
     return total_count
